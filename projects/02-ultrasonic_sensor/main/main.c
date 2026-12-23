@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include "ultrasonic.h"
 #include "driver/gpio.h"
+#include "led.h"
 
 #define ECHO_PIN GPIO_NUM_22
 #define TRIG_PIN GPIO_NUM_23 
@@ -19,14 +20,19 @@ void app_main(void)
         };
         esp_err_t init_err = ultrasonic_init(&sensor1);
 
+        led_config_t led = {.pin = GPIO_NUM_2};
+
+        esp_err_t ioinit_err = led_init(&led);
+
         if (init_err != ESP_OK)
         {
             printf("Ultrasonic initialization failed: %s\n",esp_err_to_name(init_err));
         }
         else
         {
-            TickType_t delay_ticks = pdMS_TO_TICKS(2000);
-            while (true){
+            TickType_t delay_ticks = pdMS_TO_TICKS(200);
+            while (true)
+            {
                 float distance_calc; //cm
                 esp_err_t measure_err = ultrasonic_measure(&sensor1,&distance_calc);
                 if (measure_err != ESP_OK)
@@ -36,6 +42,18 @@ void app_main(void)
                 else
                 {
                     printf("Measured Distance: %f cm\n",distance_calc);
+                    
+                    if (ioinit_err == ESP_OK)
+                    {
+                        if (distance_calc < 10.0)
+                        {
+                            led_on(&led);
+                        }
+                        else
+                        {
+                            led_off(&led);
+                        }
+                    }
                 }
                 vTaskDelay(delay_ticks);
             }
